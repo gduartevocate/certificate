@@ -1,0 +1,13 @@
+# Local credentials and API configuration
+.env
+API info.txt
+**/API info.txt
+
+# Local/editor/runtime files
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
+
+# Portable local tooling used for publishing
+.tools/
