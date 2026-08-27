@@ -2,21 +2,21 @@
 
 **Prepared:** August 27, 2026  
 **Brightspace test course:** `umalearnstage.brightspace.com`, Org Unit `82071`  
-**Status:** Stage pilot assets deployed; homepage widget and release-condition setup still require Brightspace UI configuration
+**Status:** Stage pilot assets deployed; Brightspace Awards capability confirmed in the stage course; native certificate-template testing remains
 
 ## 1. Executive recommendation
 
-Approve a small stage pilot using a **Brightspace-controlled, client-rendered HTML certificate**:
+Approve **Brightspace Awards as the primary production solution** for formal certificates:
 
-1. Brightspace remains the source of truth for whether the learner completed the required activity.
-2. A release condition makes the certificate experience available only after that completion.
-3. A custom Brightspace homepage widget renders a simple HTML certificate using the learner’s Brightspace name.
-4. A small local JavaScript file supplies the display date and calls the browser’s native `window.print()` function.
-5. The learner selects **Save to PDF** in the normal browser print dialog.
+1. Brightspace evaluates the required completion or grade conditions.
+2. The Award is issued automatically when the learner satisfies all required conditions.
+3. Brightspace records the award date, learner, course, issuer, criteria, evidence, and status.
+4. The learner opens the earned Award and downloads the generated certificate PDF.
+5. Instructors or administrators can review and revoke an issued Award when necessary.
 
-This meets the primary constraints for the pilot: no paid certificate vendor, no application server, no database, no API secret in the browser, and no SCORM package required.
+The screenshots supplied for this project show the exact EHR Proficiency workflow already configured in Brightspace: the learner must earn at least 79.5% on both **Week 2 Lesson 1 Assignment** and **Week 2 Lesson 1 Assessment**. This removes the need for SCORM, an external certificate vendor, a server, or a client-side API integration for the core requirement.
 
-The pilot certificate date should be labeled **Certificate date** or **Printed date**. A browser-generated date is not an authoritative activity-completion timestamp. If the date must be the recorded completion/award date, use Brightspace Awards or add a serverless verification layer in a later phase.
+The custom HTML/CSS/JavaScript certificate remains in the project as an optional zero-server fallback when a course needs a more flexible visual layout or an embedded preview. Its browser-generated date should be labeled **Certificate date** or **Printed date**, not treated as the official completion date.
 
 ## 2. What was found in the provided PDF
 
@@ -24,43 +24,47 @@ The pilot certificate date should be labeled **Certificate date** or **Printed d
 
 The supplied file therefore appears to be static certificate artwork or a template export, not a self-populating PDF script. It can be used as the visual reference, but the proposed implementation should rebuild the certificate as HTML/CSS and use browser printing instead of depending on PDF scripting.
 
-## 3. Proposed learner experience
+## 3. Proposed learner experience: Brightspace Awards
 
 ```text
-Learner completes required Brightspace activity
+Learner earns at least 79.5% on the required assignment
               ↓
-Brightspace evaluates the release condition
+Learner earns at least 79.5% on the required assessment
               ↓
-Certificate widget becomes visible on the course homepage
+Brightspace evaluates all Award release conditions
               ↓
-Widget renders learner name + certificate date
+Brightspace issues the EHR Proficiency certificate
               ↓
-Learner clicks “Save as PDF”
+Learner receives the Award notification and opens My Awards
               ↓
-Browser print dialog → learner selects Save to PDF
+Learner downloads or prints the native certificate PDF
 ```
 
-The certificate is intentionally generated at the point the learner views/prints it. There is no server-side copy in the pilot.
+The certificate is generated and recorded by Brightspace at the time the Award is issued. The custom HTML pilot follows a separate client-rendered workflow and does not create an authoritative Award record.
 
-## 4. Why this is the recommended first implementation
+## 4. Why Brightspace Awards is now recommended
 
-Brightspace supports custom homepage widgets, external CSS/JavaScript files, and release conditions on widgets. Brightspace replace strings are evaluated in tools such as course homepage widgets; `{UserName}` can provide the learner’s full name or login name, while `{OrgUnitId}` can identify the course. D2L also documents that user replace strings are unavailable in Content topics, so the pilot should use a homepage widget rather than relying on a raw HTML Content page to inject the student name.
+The screenshots demonstrate that the Brightspace Awards tool is available and that its release-condition workflow matches the business rule. This is a material improvement over the original HTML-only proposal because Brightspace can manage the eligibility decision, issue date, learner record, downloadable PDF, and revocation state in one native workflow.
 
-The browser already provides the required PDF step. `window.print()` opens the print dialog, and CSS `@media print`/`@page` rules can create a clean Letter-landscape output while hiding the LMS-facing controls.
+The custom widget remains useful for a branded preview or for courses where Awards is not enabled. The browser still provides the required PDF step for that HTML fallback, but the widget should not be the authoritative source for the award date or eligibility decision.
 
-This keeps the moving parts small:
+The native Awards path keeps the moving parts small:
 
-- Brightspace: completion logic, visibility, learner context
+- Brightspace: completion logic, Award issuance, learner context, date, record, and PDF
+- LMS designer: Award criteria, template, issuer information, and permissions
+
+The HTML fallback keeps a different set of moving parts small:
+
+- Brightspace: widget visibility and learner context
 - HTML/CSS: certificate layout
-- JavaScript: date formatting and print button
-- Browser: PDF creation
+- JavaScript and browser: display date and PDF printing
 
 ## 5. Candidate approaches
 
 | Approach | Cost target | Strength | Main limitation | Recommendation |
 |---|---:|---|---|---|
-| Brightspace custom widget + HTML/CSS + native print | $0 | Simplest; no server, API, SCORM, or vendor | Certificate date is client-generated; homepage widget rather than a direct module page | **Pilot** |
-| Brightspace Awards with the existing PDF/template | Existing Brightspace capability; verify entitlement | Native release conditions, award date, learner award record, certificate PDF, and certificate ID support | Less custom control over the rendering experience; depends on Awards permissions/configuration | **Production fallback / formal certificates** |
+| Brightspace Awards with a compatible PDF template | Existing Brightspace capability; verify permissions/configuration | Native release conditions, official award date, learner award record, certificate PDF, certificate ID, and revocation | Less custom control over the rendering experience; template must be tested | **Primary production** |
+| Brightspace custom widget + HTML/CSS + native print | $0 | Flexible visual design; no server, API, SCORM, or vendor | Certificate date is client-generated; no authoritative Award record | **Fallback / visual pilot** |
 | SCORM certificate package | $0 in licensing if built internally | Can report completion through the LMS and can render inside a content module | Requires manifest/runtime code and careful completion handling; unnecessary for a one-page certificate | Do not use for the first pilot |
 | LTI 1.3 + Cloudflare Worker + HTML | Likely $0 at low volume; verify account limits | Direct module link, secure launch identity, reusable across courses, no dedicated server | Requires LTI registration, OIDC/JWT validation, key management, and a Worker | Phase 2 if direct module placement is required |
 | Brightspace API + browser app | $0 in software if self-hosted serverless | Can read authoritative content completion dates and automate administration | Credentials/tokens must never be placed in client-side HTML; OAuth and permission design are required | Later, only when authoritative data is needed |
@@ -120,23 +124,32 @@ There are three different dates that should not be conflated:
 
 The zero-server widget can reliably display only the third date. Browser storage could make it appear stable for one device, but it is not an authoritative record and can be cleared or changed. Therefore:
 
-- Use the widget for low-risk proficiency acknowledgements where the certificate is a convenience document.
-- Use Brightspace Awards when the certificate should have a Brightspace-managed issue date, learner award record, optional certificate ID, and native PDF output.
+- Use Brightspace Awards by default when the certificate represents an official completion or proficiency record.
+- Use the custom widget for low-risk acknowledgements, branded previews, or courses where Awards is unavailable.
 - Use a Cloudflare Worker/API integration when the certificate must show the exact Brightspace `CompletionDate` for a specific topic or when administrative verification/batch processing is required.
 
 ## 8. Brightspace Awards assessment
 
+### Evidence from the supplied Brightspace screenshots
+
+The screenshots confirm that this is not only a theoretical option. Brightspace is already configured with an Award named **Electronic Health Records (EHR) Proficiency**, a completion description, and two grade triggers:
+
+- **Week 2 Lesson 1 Assignment:** score greater than or equal to 79.5%
+- **Week 2 Lesson 1 Assessment:** score greater than or equal to 79.5%
+
+The learner-facing Award view shows the resulting certificate record with the course name, section, issue date, expiry date, issuer, evidence, and Award details. This directly supports the requirement for a personalized certificate that is issued after the required work is completed.
+
 Brightspace Awards can automatically issue badges or certificates based on release conditions. D2L’s certificate-template workflow supports uploaded PDF forms and replacement strings including `{CertificateID}` and `{AwardDateShort}`. D2L also states that earned certificate PDFs are protected from editing.
 
-This is the strongest operational choice for formal certificates and may already be included in the Brightspace environment. It should be tested before building a custom API workflow:
+This is now the strongest operational choice for formal certificates, and its availability is confirmed in the current stage course. It should be tested before building a custom API workflow:
 
 1. Upload or select the certificate template.
 2. Create a certificate award.
-3. Attach the same completion release condition.
+3. Attach both score conditions shown in the screenshots, using the all-conditions requirement.
 4. Issue one test award.
-5. Confirm name, date, layout, learner access, revocation behavior, and whether the resulting PDF meets the desired branding.
+5. Confirm the learner name, award date, layout, learner access, PDF download, revocation behavior, and whether the resulting PDF meets the desired branding.
 
-If this native test passes, it is likely the lowest-maintenance production option even though the learner-facing custom HTML remains useful as a lightweight pilot or preview.
+If this native test passes, use Brightspace Awards as the production implementation. Keep the learner-facing custom HTML as a lightweight visual fallback or preview only.
 
 ## 9. API assessment
 
@@ -161,6 +174,14 @@ The Worker should validate the LTI launch and use only the claims needed for the
 
 ## 11. Acceptance criteria for the pilot
 
+The native Awards test should also confirm:
+
+- Both screenshot conditions are configured and the certificate is issued only after both scores meet 79.5%.
+- The generated PDF contains the correct learner name and official Brightspace award date.
+- The certificate is available from the learner’s Awards area and can be downloaded or printed.
+- The Award record can be reviewed by the appropriate course staff and revoked when required.
+- The provided PDF template either works in Brightspace or is identified as needing template-field preparation.
+
 The stage pilot is successful when all of the following are true:
 
 - Before the required activity is complete, the certificate widget is not available to the test learner.
@@ -179,7 +200,7 @@ The stage pilot is successful when all of the following are true:
 
 The remaining approval/request is:
 
-> Build and test a non-production certificate pilot in Brightspace stage course Org Unit `82071` using one release condition, one custom widget, and local HTML/CSS/JavaScript. The pilot will use browser-generated PDF output and will not store certificate records or call the Brightspace API. Production approval will be requested separately after the pilot confirms name resolution, print quality, and the required date semantics.
+> Test the native Brightspace Awards implementation in stage course Org Unit 82071 using the two existing EHR Proficiency score conditions: at least 79.5 percent on Week 2 Lesson 1 Assignment and at least 79.5 percent on Week 2 Lesson 1 Assessment. Use a compatible branded certificate template, verify the learner name, official award date, downloadable PDF, and revocation behavior, and make Brightspace Awards the production path if those checks pass. Retain the custom HTML/CSS/JavaScript package as an optional fallback.
 
 ## 13. Research sources
 
