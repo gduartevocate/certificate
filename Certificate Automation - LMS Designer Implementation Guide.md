@@ -2,9 +2,9 @@
 
 ## Purpose
 
-This guide explains how to finish the certificate pilot that has already been built and placed in the Brightspace stage course. The implementation uses a Brightspace custom homepage widget, a release condition, course-level CSS/JavaScript, and the browser's built-in **Save as PDF** print workflow.
+This guide explains the recommended Brightspace Awards implementation and the optional custom HTML certificate pilot that has already been built and placed in the Brightspace stage course. Brightspace Awards should be used for formal certificates because it handles the eligibility rule, issue date, learner award record, downloadable PDF, and revocation. The custom homepage widget remains available as a zero-server visual fallback.
 
-No paid certificate product, server, database, SCORM package, or Brightspace API call is required for this pilot.
+The recommended Awards workflow also requires no paid certificate product, server, SCORM package, or Brightspace API call. It uses the Brightspace capability already visible in the supplied screenshots. The native workflow depends on the Awards permissions and configuration enabled by the institution.
 
 ## Stage course and test items
 
@@ -29,10 +29,33 @@ Before attaching the release condition, confirm:
 2. What counts as completion: visiting a topic, completing a content topic, submitting an assignment, passing a quiz, or another event.
 3. Whether the certificate date should mean the date the learner prints it or the official Brightspace completion/award date.
 4. Which learner test account will be used to verify the result.
+5. Whether this is an official Brightspace Award or only a convenience document. Use the native Award for official records and the HTML widget only when the visual fallback is appropriate.
 
 Do not attach the release condition to an existing activity until the course owner confirms the intended activity and completion rule.
 
 ## Implementation steps
+
+### Recommended path: native Brightspace Award
+
+The supplied screenshots show an Award named Electronic Health Records (EHR) Proficiency with these two triggers:
+
+- Week 2 Lesson 1 Assignment: score greater than or equal to 79.5%
+- Week 2 Lesson 1 Assessment: score greater than or equal to 79.5%
+
+Configure the production version as follows:
+
+1. Open Awards from the course navbar or Course Admin > Awards.
+2. From Course Awards, select Add Award to Course and create or edit a Certificate award.
+3. Enter the approved certificate name, description, criteria, issuer information, and expiry setting. Use Never when this proficiency certificate does not expire.
+4. Upload a Brightspace-compatible branded PDF template. Test the supplied ME2300 PDF before treating it as a template; it appears to be static artwork and may need Brightspace replacement fields.
+5. Open Edit Properties for the certificate and attach the two score-based release conditions. Confirm that all required conditions must be met.
+6. Test with a learner account that receives at least 79.5% on both activities.
+7. Confirm that Brightspace issues the Award, records the official award date, displays the learner’s name, and provides the generated PDF from the learner’s Awards area.
+8. Confirm that course staff can review the Award and revoke it when required.
+
+Brightspace certificate templates can support fields such as learner name, award date, expiry date, and certificate ID. The template must be tested for text fit and branding before production use. See the Brightspace Awards documentation linked below.
+
+### Optional fallback: custom HTML widget
 
 ### 1. Confirm the course-file assets
 
@@ -163,6 +186,9 @@ That is expected for this zero-server pilot. The displayed date is the browser d
 
 The LMS designer may need permissions for:
 
+- Viewing and creating course Awards.
+- Uploading and managing certificate templates in the Awards tool.
+- Creating and attaching release conditions to Awards.
 - Creating and editing custom widgets.
 - Managing or placing widgets on the course homepage.
 - Managing course files.
@@ -175,10 +201,10 @@ If one of these options is missing, request the step from a Brightspace administ
 
 After the stage test succeeds:
 
-1. Confirm the final certificate wording, logo, course title, and date label.
-2. Decide whether the certificate is a convenience document or an official award record.
-3. If reused across courses, move the CSS/JavaScript to organization-level Public Files and update the widget paths accordingly.
-4. Copy the widget and release-condition design into the approved production course.
+1. Confirm the final certificate wording, logo, course title, issuer information, and date behavior.
+2. Use the native Brightspace Award for the official production certificate when the template and learner test pass.
+3. If the native template cannot meet the visual requirement, use the custom HTML widget as the approved fallback and label its date as a printed/certificate date.
+4. If reused across courses, share or copy the Award according to Brightspace permissions and separately move the HTML fallback assets to organization-level Public Files when needed.
 5. Keep API credentials, `.env` files, and administrator keys out of course HTML, JavaScript, public files, and GitHub.
 
 The implementation files and approval rationale are in the [certificate-pilot package](certificate-pilot/README.md) and [Certificate Automation - Approval Concept](Certificate%20Automation%20-%20Approval%20Concept.md).
